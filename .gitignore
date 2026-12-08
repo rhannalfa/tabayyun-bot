@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.cache/
+dataset/image/real/*
+dataset/image/fake/*
+dataset/audio/real/*
+dataset/audio/fake/*
+!dataset/**/.gitkeep
+evaluation_results/
+.pytest_cache/
