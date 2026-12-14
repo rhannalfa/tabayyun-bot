@@ -74,51 +74,15 @@
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z" />
           </svg>
-          <span>ICT &amp; Islam Topik C • QS. Al-Hujurat: 6 &amp; Hifz al-Irdh</span>
+          <span>ICT &amp; Islam • Topik C</span>
         </div>
 
         <h1 id="hero-title" class="hero-title">
-          Periksa Gambar &amp; Suara Sebelum Menyebarkan
+          Verifikasi Media Sebelum Menyebarkan
         </h1>
         <p class="hero-lead">
-          Sistem verifikasi awal untuk membendung hoaks visual, tangkapan layar manipulatif,
-          dan kloning suara. Menggabungkan deteksi AI, pembacaan konteks OCR, forensik EXIF/SHA-256,
-          serta pencocokan berita media tepercaya secara otomatis.
+          Cek indikasi AI gambar/suara, metadata forensik, dan berita terkait secara otomatis.
         </p>
-
-        <ul class="pillar-strip" aria-label="Keunggulan utama">
-          <li class="pillar-item">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <rect x="3" y="3" width="18" height="18" rx="2" />
-              <circle cx="9" cy="9" r="2" />
-              <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
-            </svg>
-            <div>
-              <strong>Citra &amp; Audio AI</strong>
-              <span>Deteksi indikasi manipulasi sintetis</span>
-            </div>
-          </li>
-          <li class="pillar-item">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <path d="M14 2v6h6M8 13h8M8 17h5" />
-            </svg>
-            <div>
-              <strong>OCR &amp; Forensik</strong>
-              <span>Ekstrak teks screenshot, EXIF &amp; SHA-256</span>
-            </div>
-          </li>
-          <li class="pillar-item">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
-            <div>
-              <strong>News Crawling</strong>
-              <span>Cari liputan resmi untuk verifikasi silang</span>
-            </div>
-          </li>
-        </ul>
       </section>
 
       <div class="workspace-grid">
@@ -126,8 +90,7 @@
           <div class="panel-head">
             <span class="step-num" aria-hidden="true">1</span>
             <div>
-              <h2 id="upload-heading" class="panel-title">Unggah Media &amp; Konteks</h2>
-              <p class="panel-desc">Foto, screenshot poster dakwah/berita, voice note, atau rekaman ceramah.</p>
+              <h2 id="upload-heading" class="panel-title">Unggah Media</h2>
             </div>
           </div>
 
@@ -142,7 +105,7 @@
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                <p class="dropzone-title">Seret berkas ke sini atau pilih dari perangkat</p>
+                <p class="dropzone-title">Seret file atau klik untuk memilih</p>
                 <p id="file-hint" class="hint">
                   JPG, PNG, WEBP, WAV, MP3, OGG • Maksimal 20 MB
                 </p>
@@ -170,17 +133,13 @@
 
             <div class="form-group">
               <label for="media-caption">
-                Caption atau narasi klaim (opsional)
+                Caption / konteks (opsional)
               </label>
-              <span id="caption-hint" class="hint">
-                Kosongkan jika screenshot sudah memuat teks; sistem otomatis membacanya lewat OCR.
-              </span>
               <textarea
                 id="media-caption"
                 name="caption"
-                rows="3"
-                placeholder="Contoh: Benarkah poster kajian atau rekaman suara tokoh dakwah ini asli?"
-                aria-describedby="caption-hint"
+                rows="2"
+                placeholder="Contoh: Poster kajian atau rekaman ceramah"
               ></textarea>
             </div>
 
@@ -189,7 +148,7 @@
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.35-4.35" />
               </svg>
-              Identifikasi Media &amp; Cari Berita
+              Periksa Media
             </button>
           </form>
 
@@ -207,27 +166,26 @@
           <div class="panel-head">
             <span class="step-num" aria-hidden="true">2</span>
             <div>
-              <h2 id="context-heading" class="panel-title">Tanya Jawab &amp; Crawling Berita</h2>
-              <p class="panel-desc">Bot menjawab konteks Anda terlebih dahulu lalu mencarikan berita terkait.</p>
+              <h2 id="context-heading" class="panel-title">Tanya &amp; Cari Berita</h2>
             </div>
           </div>
 
           <form id="crawl-form" novalidate>
             <div class="form-group">
               <label for="context-query">
-                Pertanyaan atau kata kunci konteks <span aria-hidden="true">*</span>
+                Topik atau pertanyaan <span aria-hidden="true">*</span>
               </label>
               <input
                 id="context-query"
                 name="query"
                 type="text"
-                placeholder="Contoh: penetapan awal Ramadan Kemenag Muhammadiyah"
+                placeholder="Contoh: penetapan awal Ramadan"
                 required
               />
             </div>
 
-            <div class="quick-chips" aria-label="Contoh kata kunci cepat">
-              <span class="chip-label">Contoh cepat:</span>
+            <div class="quick-chips" aria-label="Contoh topik cepat">
+              <span class="chip-label">Contoh:</span>
               <button type="button" class="chip-btn" data-sample="penetapan awal Ramadan Kemenag Muhammadiyah">
                 Awal Ramadan
               </button>
@@ -243,7 +201,7 @@
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
-              Jawab &amp; Crawling Berita Terkait
+              Cari Berita Terkait
             </button>
           </form>
 
@@ -278,10 +236,7 @@
 
       <section id="result-section" class="panel result-panel" aria-labelledby="result-heading" hidden>
         <div class="result-header">
-          <div>
-            <h2 id="result-heading" class="panel-title">Laporan Identifikasi Awal</h2>
-            <p class="panel-desc">Ringkasan indikasi AI, konteks terbaca, dan metadata forensik file.</p>
-          </div>
+          <h2 id="result-heading" class="panel-title">Hasil Identifikasi</h2>
           <span id="result-kind-badge" class="badge"></span>
         </div>
 
@@ -377,10 +332,7 @@
     </main>
 
     <footer class="site-footer">
-      <p>
-        TabayyunBot Web — Tugas Besar ICT dan Islam (Topik C). Hasil analisis bersifat indikatif,
-        bukan vonis mutlak.
-      </p>
+      <p>TabayyunBot Web • ICT &amp; Islam Topik C</p>
     </footer>
 
     <script type="module" src="/static/app.js"></script>
