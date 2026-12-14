@@ -11,7 +11,6 @@ const analyzeError = document.getElementById("analyze-error");
 
 const previewBox = document.getElementById("preview-box");
 const imagePreview = document.getElementById("image-preview");
-const audioPreview = document.getElementById("audio-preview");
 
 const crawlForm = document.getElementById("crawl-form");
 const contextQueryInput = document.getElementById("context-query");
@@ -94,7 +93,6 @@ function updateSelectedFilePreview() {
     fileMetaBar.hidden = true;
     previewBox.hidden = true;
     imagePreview.hidden = true;
-    audioPreview.hidden = true;
     return;
   }
 
@@ -103,15 +101,8 @@ function updateSelectedFilePreview() {
 
   previewObjectUrl = URL.createObjectURL(file);
   previewBox.hidden = false;
-  if (file.type.startsWith("image/")) {
-    imagePreview.src = previewObjectUrl;
-    imagePreview.hidden = false;
-    audioPreview.hidden = true;
-  } else {
-    audioPreview.src = previewObjectUrl;
-    audioPreview.hidden = false;
-    imagePreview.hidden = true;
-  }
+  imagePreview.src = previewObjectUrl;
+  imagePreview.hidden = false;
 }
 
 mediaFileInput.addEventListener("change", updateSelectedFilePreview);
@@ -183,8 +174,7 @@ function renderScores(scores) {
 
 function renderAnalysisResult(data) {
   resultSection.hidden = false;
-  resultKindBadge.textContent =
-    data.kind === "image" ? `Gambar (${data.filename})` : `Audio (${data.filename})`;
+  resultKindBadge.textContent = `Gambar (${data.filename})`;
 
   renderScores(data.scores);
 
@@ -287,7 +277,7 @@ analyzeForm.addEventListener("submit", async (e) => {
 
   const file = mediaFileInput.files?.[0];
   if (!file) {
-    analyzeError.textContent = "Pilih file gambar atau audio terlebih dahulu.";
+    analyzeError.textContent = "Pilih file gambar terlebih dahulu.";
     analyzeError.hidden = false;
     mediaFileInput.focus();
     return;

@@ -1,4 +1,4 @@
-"""Antarmuka web FastAPI untuk TabayyunBot (TabayyunWeb)."""
+"""Antarmuka web FastAPI untuk TabayyunBot (khusus analisis gambar)."""
 
 import asyncio
 from dataclasses import asdict
@@ -38,7 +38,7 @@ logger = logging.getLogger("tabayyun-web")
 app = FastAPI(
     title="TabayyunBot Web",
     description=(
-        "Pemeriksaan awal indikasi manipulasi gambar & suara (AI, OCR, EXIF, SHA-256) "
+        "Pemeriksaan awal indikasi manipulasi gambar/poster (AI, OCR, EXIF, SHA-256) "
         "dan crawling berita otomatis berbasis prinsip Tabayyun."
     ),
     version="1.0.0",
@@ -56,46 +56,26 @@ class CrawlRequest(BaseModel):
 
 def _analyze_file_sync(
     path: Path,
-    kind: str,
     caption: str,
     image_model: str,
-    audio_model: str,
     filename: str,
 ) -> dict[str, Any]:
-    results = analyze(path, kind, image_model=image_model, audio_model=audio_model)
-    meta_info = metadata(path, kind)
+    results = analyze(path, "image", image_model=image_model)
+    meta_info = metadata(path, "image")
     digest = sha256(path)
-
-    if kind == "image":
-        ctx = identify_image_context(path, caption)
-        context_summary = ctx.summary
-        search_query = ctx.search_query
-        ocr_text = ctx.ocr_text
-        is_screenshot = ctx.is_likely_screenshot
-        hoax_cues_warning = ctx.hoax_cues_warning
-    else:
-        cleaned = caption.strip()
-        context_summary = (
-            f'Konteks pengguna: "{cleaned}"'
-            if cleaned
-            else "Belum ada caption konteks untuk rekaman suara ini."
-        )
-        search_query = cleaned
-        ocr_text = ""
-        is_screenshot = False
-        hoax_cues_warning = ""
+    ctx = identify_image_context(path, caption)
 
     return {
-        "kind": kind,
+        "kind": "image",
         "filename": filename,
         "scores": results,
         "top_indication": summarize_top_indication(results),
-        "is_likely_screenshot": is_screenshot,
-        "screenshot_note": SCREENSHOT_AI_NOTE if is_screenshot else "",
-        "hoax_cues_warning": hoax_cues_warning,
-        "context_summary": context_summary,
-        "ocr_text": ocr_text,
-        "search_query": search_query,
+        "is_likely_screenshot": ctx.is_likely_screenshot,
+        "screenshot_note": SCREENSHOT_AI_NOTE if ctx.is_likely_screenshot else "",
+        "hoax_cues_warning": ctx.hoax_cues_warning,
+        "context_summary": ctx.summary,
+        "ocr_text": ctx.ocr_text,
+        "search_query": ctx.search_query,
         "metadata": meta_info,
         "sha256": digest,
         "notice": TABAYYUN_NOTICE,
@@ -121,15 +101,15 @@ async def analyze_media(
     caption: str = Form(default=""),
 ) -> dict[str, Any]:
     settings = load_settings()
-    filename = Path(file.filename or "media").name
+    filename = Path(file.filename or "gambar.jpg").name
     kind = detect_media_kind(filename, file.content_type)
-    if kind not in ("image", "audio"):
+    if kind != "image":
         raise HTTPException(
             status_code=400,
-            detail="Format file tidak didukung. Unggah gambar (JPG/PNG/WEBP) atau audio (WAV/MP3/OGG).",
+            detail="Format file tidak didukung. Unggah gambar (JPG, PNG, WEBP).",
         )
 
-    ext = Path(filename).suffix or (".jpg" if kind == "image" else ".wav")
+    ext = Path(filename).suffix or ".jpg"
 
     with tempfile.TemporaryDirectory(prefix="tabayyun_web_") as folder:
         target_path = Path(folder) / f"upload{ext}"
@@ -156,20 +136,18 @@ async def analyze_media(
             payload = await asyncio.to_thread(
                 _analyze_file_sync,
                 target_path,
-                kind,
                 caption,
                 settings.image_model,
-                settings.audio_model,
                 filename,
             )
             return payload
         except HTTPException:
             raise
         except Exception as exc:
-            logger.exception("Gagal menganalisis file web kind=%s", kind)
+            logger.exception("Gagal menganalisis gambar web")
             raise HTTPException(
                 status_code=422,
-                detail="File tidak dapat diproses. Pastikan format media valid dan tidak rusak.",
+                detail="Gambar tidak dapat diproses. Pastikan format gambar valid dan tidak rusak.",
             ) from exc
 
 

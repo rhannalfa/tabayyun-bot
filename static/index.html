@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="TabayyunBot Web — Verifikasi awal indikasi manipulasi gambar dan suara (AI, OCR, EXIF, SHA-256) serta crawling berita otomatis berbasis prinsip Tabayyun."
+      content="TabayyunBot Web — Verifikasi awal indikasi manipulasi gambar dan poster (AI, OCR, EXIF, SHA-256) serta crawling berita otomatis berbasis prinsip Tabayyun."
     />
-    <title>TabayyunBot Web — Verifikasi Awal Gambar &amp; Suara</title>
+    <title>TabayyunBot Web — Verifikasi Awal Gambar &amp; Poster</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -32,7 +32,7 @@
           </span>
           <span class="brand-copy">
             <strong class="brand-title">TabayyunBot Web</strong>
-            <span class="brand-subtitle">Verifikasi Media &amp; Crawling Berita</span>
+            <span class="brand-subtitle">Verifikasi Gambar &amp; Crawling Berita</span>
           </span>
         </a>
 
@@ -78,10 +78,10 @@
         </div>
 
         <h1 id="hero-title" class="hero-title">
-          Verifikasi Media Sebelum Menyebarkan
+          Verifikasi Gambar Sebelum Menyebarkan
         </h1>
         <p class="hero-lead">
-          Cek indikasi AI gambar/suara, metadata forensik, dan berita terkait secara otomatis.
+          Cek indikasi AI gambar, teks OCR poster/screenshot, metadata EXIF, dan berita terkait.
         </p>
       </section>
 
@@ -90,14 +90,14 @@
           <div class="panel-head">
             <span class="step-num" aria-hidden="true">1</span>
             <div>
-              <h2 id="upload-heading" class="panel-title">Unggah Media</h2>
+              <h2 id="upload-heading" class="panel-title">Unggah Gambar</h2>
             </div>
           </div>
 
           <form id="analyze-form" novalidate>
             <div class="form-group">
               <label for="media-file">
-                Berkas gambar atau audio <span aria-hidden="true">*</span>
+                Berkas gambar <span aria-hidden="true">*</span>
               </label>
               <div id="dropzone" class="dropzone">
                 <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
@@ -105,15 +105,15 @@
                   <polyline points="17 8 12 3 7 8" />
                   <line x1="12" y1="3" x2="12" y2="15" />
                 </svg>
-                <p class="dropzone-title">Seret file atau klik untuk memilih</p>
+                <p class="dropzone-title">Seret gambar atau klik untuk memilih</p>
                 <p id="file-hint" class="hint">
-                  JPG, PNG, WEBP, WAV, MP3, OGG • Maksimal 20 MB
+                  JPG, PNG, WEBP • Maksimal 20 MB
                 </p>
                 <input
                   id="media-file"
                   name="file"
                   type="file"
-                  accept="image/*,audio/*"
+                  accept="image/*"
                   aria-describedby="file-hint"
                   required
                 />
@@ -128,7 +128,6 @@
 
             <div id="preview-box" class="preview-box" hidden>
               <img id="image-preview" alt="Pratinjau gambar yang dipilih" hidden />
-              <audio id="audio-preview" controls hidden></audio>
             </div>
 
             <div class="form-group">
@@ -139,7 +138,7 @@
                 id="media-caption"
                 name="caption"
                 rows="2"
-                placeholder="Contoh: Poster kajian atau rekaman ceramah"
+                placeholder="Contoh: Poster kajian atau berita yang beredar"
               ></textarea>
             </div>
 
@@ -148,7 +147,7 @@
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.35-4.35" />
               </svg>
-              Periksa Media
+              Periksa Gambar
             </button>
           </form>
 
@@ -317,7 +316,7 @@
           <article class="card">
             <h3>Hifz al-Irdh (Menjaga Kehormatan)</h3>
             <p>
-              Berkas gambar dan suara hanya diproses sementara di direktori temporer terisolasi
+              Gambar hanya diproses sementara di direktori temporer terisolasi
               lalu dihapus otomatis segera setelah hasil analisis dikirim ke browser Anda.
             </p>
           </article>

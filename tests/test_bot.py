@@ -11,7 +11,6 @@ def test_build_application_requires_token():
     settings = Settings(
         bot_token="",
         image_model="m1",
-        audio_model="m2",
         max_file_bytes=20 * 1024 * 1024,
         hf_home=Path("."),
     )
@@ -25,8 +24,6 @@ async def test_check_media_rejects_oversized_file():
 
     class FakeMsg:
         photo = [SimpleNamespace(file_size=25 * 1024 * 1024)]
-        voice = None
-        audio = None
         document = None
         caption = None
 
@@ -40,7 +37,6 @@ async def test_check_media_rejects_oversized_file():
             "settings": Settings(
                 bot_token="123:ABC",
                 image_model="m1",
-                audio_model="m2",
                 max_file_bytes=20 * 1024 * 1024,
                 hf_home=Path("."),
             )
@@ -73,10 +69,8 @@ async def test_check_media_identifies_deletes_temp_and_crawls_news(monkeypatch):
                 get_file=lambda: _async_return(FakeTgFile()),
             )
         ]
-        voice = None
-        audio = None
         document = None
-        caption = "Banjir Jakarta Selatan"
+        caption = "Fatwa MUI sertifikasi halal"
 
         async def reply_text(self, text):
             if text.startswith("Sedang mengidentifikasi"):
@@ -90,8 +84,8 @@ async def test_check_media_identifies_deletes_temp_and_crawls_news(monkeypatch):
     monkeypatch.setattr(
         bot,
         "_process_media_sync",
-        lambda path, kind, caption, *_args: bot.MediaAnalysisResult(
-            report_text=f"IDENT:{kind}:{Path(path).exists()}:{caption}",
+        lambda path, caption, *_args: bot.MediaAnalysisResult(
+            report_text=f"IDENT:image:{Path(path).exists()}:{caption}",
             search_query=caption or "",
             top_indication="Realism (88.0%)",
             ocr_text="",
@@ -102,9 +96,9 @@ async def test_check_media_identifies_deletes_temp_and_crawls_news(monkeypatch):
         "crawl_news",
         lambda query, _limit=5: [
             NewsArticle(
-                title="Berita Banjir Jaksel",
-                source="Kompas.com",
-                url="https://www.kompas.com/jaksel",
+                title="Klarifikasi MUI Soal Sertifikasi Halal",
+                source="MUI",
+                url="https://mui.or.id/contoh",
             )
         ],
     )
@@ -116,7 +110,6 @@ async def test_check_media_identifies_deletes_temp_and_crawls_news(monkeypatch):
             "settings": Settings(
                 bot_token="123:ABC",
                 image_model="m1",
-                audio_model="m2",
                 max_file_bytes=20 * 1024 * 1024,
                 hf_home=Path("."),
             )
@@ -124,9 +117,9 @@ async def test_check_media_identifies_deletes_temp_and_crawls_news(monkeypatch):
     )
 
     await bot.check_media(update, context)
-    assert edited == ["IDENT:image:True:Banjir Jakarta Selatan"]
+    assert edited == ["IDENT:image:True:Fatwa MUI sertifikasi halal"]
     assert len(follow_ups) == 1
-    assert "https://www.kompas.com/jaksel" in follow_ups[0]
+    assert "https://mui.or.id/contoh" in follow_ups[0]
     assert context.user_data["last_media"]["top_indication"] == "Realism (88.0%)"
     assert downloaded_paths[0].exists() is False
 
@@ -136,7 +129,7 @@ async def test_handle_text_answers_first_then_crawls_news(monkeypatch):
     replies = []
 
     class FakeMsg:
-        text = "Benarkah foto banjir di Jakarta ini?"
+        text = "Benarkah info awal Ramadan ini?"
 
         async def reply_text(self, text):
             replies.append(text)
@@ -146,9 +139,9 @@ async def test_handle_text_answers_first_then_crawls_news(monkeypatch):
         "crawl_news",
         lambda query, _limit=5: [
             NewsArticle(
-                title="Klarifikasi Foto Banjir Jakarta",
+                title="Penetapan Awal Ramadan Kemenag",
                 source="AntaraNews",
-                url="https://www.antaranews.com/klarifikasi-banjir",
+                url="https://www.antaranews.com/ramadan",
             )
         ],
     )
@@ -165,8 +158,6 @@ async def test_handle_text_answers_first_then_crawls_news(monkeypatch):
     )
     await bot.handle_text(update, context)
 
-    # Pesan 1: jawaban langsung mengaitkan konteks & indikasi gambar terakhir
-    # Pesan 2: hasil crawling berita yang sesuai
     assert len(replies) == 2
     assert "Realism (80.0%)" in replies[0]
-    assert "https://www.antaranews.com/klarifikasi-banjir" in replies[1]
+    assert "https://www.antaranews.com/ramadan" in replies[1]

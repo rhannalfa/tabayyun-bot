@@ -1,4 +1,4 @@
-"""Alur utama Telegram Bot TabayyunBot dengan identifikasi konteks & crawling berita otomatis."""
+"""Alur utama Telegram Bot TabayyunBot (khusus pemeriksaan gambar)."""
 
 import asyncio
 from dataclasses import dataclass
@@ -50,23 +50,14 @@ class MediaAnalysisResult:
 
 
 def extract_media_target(message) -> tuple[object | None, str | None, str]:
-    """Mengambil objek media Telegram, jenisnya ('image'/'audio'), dan ekstensi."""
+    """Mengambil objek gambar Telegram dan ekstensinya."""
     if message.photo:
         return message.photo[-1], "image", ".jpg"
-
-    if message.voice:
-        return message.voice, "audio", ".ogg"
-
-    if message.audio:
-        ext = Path(message.audio.file_name or "").suffix or ".mp3"
-        return message.audio, "audio", ext
 
     doc = message.document
     if doc:
         kind = detect_media_kind(doc.file_name or "file", doc.mime_type)
-        ext = Path(doc.file_name or "").suffix or (
-            ".jpg" if kind == "image" else ".bin"
-        )
+        ext = Path(doc.file_name or "").suffix or ".jpg"
         return doc, kind, ext
 
     return None, None, ""
@@ -75,13 +66,10 @@ def extract_media_target(message) -> tuple[object | None, str | None, str]:
 async def start(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
         "Assalamu'alaikum. Saya TabayyunBot.\n\n"
-        "Cara pakai:\n"
-        "1. Kirim gambar/screenshot atau suara (boleh dengan caption konteks), "
-        "bot akan mengidentifikasi gambar beserta konteksnya lalu otomatis melakukan "
-        "crawling berita terkait.\n"
-        "2. Anda juga bisa langsung bertanya atau menuliskan konteks setelah mengirim "
-        "gambar — bot akan langsung menjawab lalu mencarikan berita yang sesuai.\n\n"
-        "Privasi: File media hanya diproses sementara dan langsung dihapus dari server.\n"
+        "Kirim foto atau screenshot/poster (disarankan sebagai File agar EXIF utuh), "
+        "bot akan mengidentifikasi gambar + konteksnya lalu otomatis melakukan crawling berita terkait.\n"
+        "Anda juga bisa menuliskan pertanyaan langsung di chat.\n\n"
+        "Privasi: File gambar langsung dihapus dari server setelah dianalisis.\n"
         "Perintah: /help | /tentang"
     )
 
@@ -89,10 +77,8 @@ async def start(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> None:
 async def help_command(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.message.reply_text(
         "Panduan TabayyunBot:\n"
-        "- Kirim foto/dokumen gambar (JPG/PNG/WEBP) atau voice note/audio (maks. 20 MB).\n"
-        "- Tambahkan caption klaim, atau tulis pertanyaan setelah gambar dikirim.\n"
-        "- Jika gambar berupa screenshot berisi teks, bot otomatis membaca teksnya (OCR) "
-        "untuk membantu crawling berita.\n"
+        "- Kirim foto atau dokumen gambar (JPG/PNG/WEBP, maks. 20 MB).\n"
+        "- Tambahkan caption klaim, atau ketik pertanyaan setelah gambar dikirim.\n"
         "- Skor AI hanya indikasi awal, bukan vonis mutlak."
     )
 
@@ -107,44 +93,28 @@ async def about_command(update: Update, _context: ContextTypes.DEFAULT_TYPE) -> 
 
 def _process_media_sync(
     path: str,
-    kind: str,
     caption: str | None,
     image_model: str,
-    audio_model: str,
 ) -> MediaAnalysisResult:
-    results = analyze(path, kind, image_model=image_model, audio_model=audio_model)
-    meta_info = metadata(path, kind)
+    results = analyze(path, "image", image_model=image_model)
+    meta_info = metadata(path, "image")
     digest = sha256(path)
-
-    if kind == "image":
-        ctx: MediaContext = identify_image_context(path, caption)
-        context_summary = ctx.summary
-        search_query = ctx.search_query
-        ocr_text = ctx.ocr_text
-    else:
-        cleaned = (caption or "").strip()
-        context_summary = (
-            f"Konteks pengguna: \"{cleaned}\""
-            if cleaned
-            else "Belum ada caption konteks untuk rekaman suara ini."
-        )
-        search_query = cleaned
-        ocr_text = ""
+    ctx: MediaContext = identify_image_context(path, caption)
 
     report_text = format_report(
         results=results,
         meta_info=meta_info,
         digest=digest,
-        kind=kind,
-        context_summary=context_summary,
-        is_likely_screenshot=ctx.is_likely_screenshot if kind == "image" else False,
-        hoax_cues_warning=ctx.hoax_cues_warning if kind == "image" else "",
+        kind="image",
+        context_summary=ctx.summary,
+        is_likely_screenshot=ctx.is_likely_screenshot,
+        hoax_cues_warning=ctx.hoax_cues_warning,
     )
     return MediaAnalysisResult(
         report_text=report_text,
-        search_query=search_query,
+        search_query=ctx.search_query,
         top_indication=summarize_top_indication(results),
-        ocr_text=ocr_text,
+        ocr_text=ctx.ocr_text,
     )
 
 
@@ -156,9 +126,9 @@ async def check_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     settings = context.bot_data.get("settings") or load_settings()
     media, kind, ext = extract_media_target(msg)
 
-    if not media or kind not in ("image", "audio"):
+    if not media or kind != "image":
         await msg.reply_text(
-            "Format tidak didukung. Kirim gambar (foto/file) atau suara (voice note/audio)."
+            "Format tidak didukung. Kirim file gambar (foto atau dokumen JPG/PNG/WEBP)."
         )
         return
 
@@ -167,7 +137,7 @@ async def check_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
         await msg.reply_text(f"Ukuran file melebihi batas maksimal {max_mb} MB.")
         return
 
-    status_msg = await msg.reply_text("Sedang mengidentifikasi media dan konteksnya...")
+    status_msg = await msg.reply_text("Sedang mengidentifikasi gambar dan konteksnya...")
     try:
         with tempfile.TemporaryDirectory(prefix="tabayyun_") as folder:
             target_path = os.path.join(folder, f"media{ext}")
@@ -177,36 +147,30 @@ async def check_media(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
             analysis = await asyncio.to_thread(
                 _process_media_sync,
                 target_path,
-                kind,
                 msg.caption,
                 settings.image_model,
-                settings.audio_model,
             )
-        # TemporaryDirectory otomatis menghapus file segera setelah keluar blok with
 
         context.user_data["last_media"] = {
-            "kind": kind,
+            "kind": "image",
             "top_indication": analysis.top_indication,
             "ocr_text": analysis.ocr_text,
         }
 
-        # 1. Jawab dulu hasil identifikasi media + konteksnya
         await status_msg.edit_text(analysis.report_text)
 
-        # 2. Jika ada konteks (caption atau teks OCR), langsung crawling berita otomatis
         if analysis.search_query:
             articles = await asyncio.to_thread(crawl_news, analysis.search_query, 5)
             await msg.reply_text(format_news_results(analysis.search_query, articles))
         else:
             await msg.reply_text(
                 "Gambar ini belum punya teks/caption konteks. "
-                "Ketik pertanyaan atau konteks gambar ini (misal: \"foto banjir di daerah X\") "
-                "agar saya langsung menjawab dan melakukan crawling berita yang sesuai."
+                "Ketik pertanyaan atau konteks gambar ini agar saya carikan berita terkait."
             )
     except Exception:
-        logger.exception("Gagal menganalisis media jenis=%s", kind)
+        logger.exception("Gagal menganalisis gambar")
         await status_msg.edit_text(
-            "Maaf, file tidak dapat dianalisis. Coba kirim ulang dengan format standar (JPG/PNG/WAV/MP3/OGG)."
+            "Maaf, gambar tidak dapat dianalisis. Coba kirim ulang dengan format JPG/PNG/WEBP."
         )
 
 
@@ -219,11 +183,9 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     user_text = msg.text.strip()
     last_media = context.user_data.get("last_media")
 
-    # 1. Bot langsung menjawab dulu
     immediate_answer = format_context_answer(user_text, last_media)
     await msg.reply_text(immediate_answer)
 
-    # 2. Bot langsung melakukan crawling berita yang sesuai
     query = user_text
     if last_media and last_media.get("ocr_text") and len(user_text.split()) <= 3:
         query = f"{user_text} {last_media['ocr_text']}"
@@ -247,11 +209,7 @@ def build_application(settings=None) -> Application:
     app.add_handler(CommandHandler("tentang", about_command))
     app.add_handler(
         MessageHandler(
-            filters.PHOTO
-            | filters.VOICE
-            | filters.AUDIO
-            | filters.Document.IMAGE
-            | filters.Document.AUDIO,
+            filters.PHOTO | filters.Document.IMAGE,
             check_media,
         )
     )
@@ -262,7 +220,7 @@ def build_application(settings=None) -> Application:
 def main() -> None:
     settings = load_settings()
     app = build_application(settings)
-    logger.info("TabayyunBot siap menerima pesan di Telegram (polling)...")
+    logger.info("TabayyunBot siap menerima gambar di Telegram (polling)...")
     app.run_polling()
 
 

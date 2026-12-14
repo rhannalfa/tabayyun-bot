@@ -1,4 +1,4 @@
-"""Konfigurasi terpusat untuk TabayyunBot."""
+"""Konfigurasi terpusat untuk TabayyunBot (khusus analisis gambar)."""
 
 from dataclasses import dataclass
 import os
@@ -7,7 +7,6 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_IMAGE_MODEL = "prithivMLmods/deepfake-detector-model-v1"
-DEFAULT_AUDIO_MODEL = "Gustking/wav2vec2-large-xlsr-deepfake-audio-classification"
 
 
 def configure_hf_cache() -> Path:
@@ -29,7 +28,6 @@ def configure_hf_cache() -> Path:
 class Settings:
     bot_token: str
     image_model: str
-    audio_model: str
     max_file_bytes: int
     hf_home: Path
 
@@ -45,7 +43,6 @@ def load_settings(env_file: Path | None = None) -> Settings:
     return Settings(
         bot_token=os.environ.get("BOT_TOKEN", "").strip(),
         image_model=os.environ.get("IMAGE_MODEL", DEFAULT_IMAGE_MODEL).strip(),
-        audio_model=os.environ.get("AUDIO_MODEL", DEFAULT_AUDIO_MODEL).strip(),
         max_file_bytes=max_mb * 1024 * 1024,
         hf_home=hf_home,
     )

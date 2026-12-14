@@ -1,6 +1,5 @@
 import hashlib
 from pathlib import Path
-import wave
 from PIL import Image
 
 from forensic import (
@@ -21,19 +20,10 @@ def _create_sample_image(path: Path) -> None:
     img.save(path, format="JPEG", exif=exif)
 
 
-def _create_sample_wav(path: Path) -> None:
-    with wave.open(str(path), "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(16000)
-        wf.writeframes(b"\x00\x00" * 1600)
-
-
 def test_detect_media_kind():
     assert detect_media_kind("foto.jpg") == "image"
-    assert detect_media_kind("suara.ogg") == "audio"
     assert detect_media_kind("berkas.bin", mime_type="image/png") == "image"
-    assert detect_media_kind("berkas.bin", mime_type="audio/ogg") == "audio"
+    assert detect_media_kind("suara.ogg") is None
     assert detect_media_kind("dokumen.pdf", mime_type="application/pdf") is None
 
 
@@ -47,14 +37,6 @@ def test_sha256_and_image_metadata(tmp_path):
     meta = metadata(img_path, "image")
     assert "64x48" in meta
     assert "TabayyunTestEditor" in meta
-
-
-def test_audio_metadata(tmp_path):
-    wav_path = tmp_path / "uji.wav"
-    _create_sample_wav(wav_path)
-
-    meta = metadata(wav_path, "audio")
-    assert "16000" in meta or "duration" in meta.lower()
 
 
 def test_fact_links():

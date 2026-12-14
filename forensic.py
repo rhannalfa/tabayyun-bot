@@ -5,13 +5,10 @@ from functools import lru_cache
 import hashlib
 from pathlib import Path
 import re
-import shutil
-import subprocess
 from urllib.parse import quote_plus
 from PIL import Image, UnidentifiedImageError
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".gif"}
-AUDIO_EXTENSIONS = {".wav", ".mp3", ".ogg", ".oga", ".opus", ".flac", ".m4a", ".aac"}
 
 UI_NOISE_PATTERNS = (
     "ceritaanda",
@@ -121,19 +118,13 @@ class MediaContext:
 
 
 def detect_media_kind(path: str | Path, mime_type: str | None = None) -> str | None:
-    """Menentukan jenis media ('image' atau 'audio') dari MIME type atau ekstensi."""
-    if mime_type:
-        lower_mime = mime_type.lower()
-        if lower_mime.startswith("image/"):
-            return "image"
-        if lower_mime.startswith("audio/") or lower_mime == "application/ogg":
-            return "audio"
+    """Memeriksa apakah berkas adalah gambar ('image') dari MIME type atau ekstensi."""
+    if mime_type and mime_type.lower().startswith("image/"):
+        return "image"
 
     ext = Path(path).suffix.lower()
     if ext in IMAGE_EXTENSIONS:
         return "image"
-    if ext in AUDIO_EXTENSIONS:
-        return "audio"
     return None
 
 
@@ -385,61 +376,11 @@ def identify_image_context(path: str | Path, caption: str | None = None) -> Medi
     )
 
 
-def _audio_metadata_ffprobe(path: str | Path) -> str | None:
-    ffprobe_bin = shutil.which("ffprobe")
-    if not ffprobe_bin:
-        return None
-
-    try:
-        out = subprocess.run(
-            [
-                ffprobe_bin,
-                "-v",
-                "error",
-                "-show_entries",
-                "format=format_name,duration,bit_rate:format_tags",
-                "-of",
-                "default=nw=1",
-                str(path),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        text = out.stdout.strip()
-        return text[:800] if text else None
-    except (OSError, subprocess.TimeoutExpired):
-        return None
-
-
-def _audio_metadata_soundfile(path: str | Path) -> str | None:
-    try:
-        import soundfile as sf
-
-        info = sf.info(str(path))
-        return (
-            f"Format: {info.format} ({info.subtype})\n"
-            f"Durasi: {info.duration:.2f} detik\n"
-            f"Sample rate: {info.samplerate} Hz, Channel: {info.channels}"
-        )
-    except Exception:
-        return None
-
-
-def metadata(path: str | Path, kind: str) -> str:
-    """Mengekstrak metadata gambar (Pillow EXIF) atau audio (ffprobe / soundfile)."""
+def metadata(path: str | Path, kind: str = "image") -> str:
+    """Mengekstrak metadata gambar (Pillow EXIF)."""
     if kind == "image":
         meta_text, _, _ = _inspect_image_exif(path)
         return meta_text
-
-    if kind == "audio":
-        probe = _audio_metadata_ffprobe(path)
-        if probe:
-            return probe
-        sf_info = _audio_metadata_soundfile(path)
-        if sf_info:
-            return sf_info
-        return "tidak terbaca (ffprobe tidak tersedia dan format audio tidak didukung soundfile)"
 
     return "jenis media tidak didukung"
 

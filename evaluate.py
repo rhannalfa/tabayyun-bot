@@ -1,4 +1,4 @@
-"""Skrip evaluasi akurasi, precision, recall, F1, confusion matrix, dan latensi TabayyunBot."""
+"""Skrip evaluasi akurasi, precision, recall, F1, confusion matrix, dan latensi gambar TabayyunBot."""
 
 import argparse
 from dataclasses import asdict, dataclass
@@ -36,20 +36,16 @@ class EvalMetrics:
     avg_latency_ms: float
 
 
-def collect_samples(dataset_dir: Path, target_kind: str = "all") -> list[EvalSample]:
-    """Mengumpulkan berkas uji dari struktur dataset/{image,audio}/{real,fake} atau dataset/{real,fake}."""
+def collect_samples(dataset_dir: Path, target_kind: str = "image") -> list[EvalSample]:
+    """Mengumpulkan berkas uji gambar dari dataset/image/{real,fake} atau dataset/{real,fake}."""
     samples: list[EvalSample] = []
-    if not dataset_dir.exists():
+    if not dataset_dir.exists() or target_kind not in ("image", "all"):
         return samples
 
-    candidate_roots: list[tuple[Path, str | None]] = [
-        (dataset_dir / "image", "image"),
-        (dataset_dir / "audio", "audio"),
-        (dataset_dir, None),
-    ]
-
+    candidate_roots = [dataset_dir / "image", dataset_dir]
     seen_paths: set[Path] = set()
-    for root, fixed_kind in candidate_roots:
+
+    for root in candidate_roots:
         if not root.exists():
             continue
         for label in ("real", "fake"):
@@ -62,13 +58,10 @@ def collect_samples(dataset_dir: Path, target_kind: str = "all") -> list[EvalSam
                 resolved = file_path.resolve()
                 if resolved in seen_paths:
                     continue
-                kind = fixed_kind or detect_media_kind(file_path)
-                if kind not in ("image", "audio"):
-                    continue
-                if target_kind != "all" and kind != target_kind:
+                if detect_media_kind(file_path) != "image":
                     continue
                 seen_paths.add(resolved)
-                samples.append(EvalSample(path=file_path, kind=kind, ground_truth=label))
+                samples.append(EvalSample(path=file_path, kind="image", ground_truth=label))
 
     return samples
 
@@ -119,23 +112,18 @@ def compute_metrics(
 
 def evaluate_dataset(
     dataset_dir: Path,
-    target_kind: str = "all",
+    target_kind: str = "image",
     analyzer_fn: Callable[[Path, str], list[dict]] | None = None,
 ) -> dict[str, EvalMetrics]:
-    """Menjalankan evaluasi untuk gambar dan/atau suara pada dataset uji."""
+    """Menjalankan evaluasi untuk gambar pada dataset uji."""
     settings = load_settings()
     run_analyze = analyzer_fn or (
-        lambda p, k: analyze(
-            p,
-            k,
-            image_model=settings.image_model,
-            audio_model=settings.audio_model,
-        )
+        lambda p, k: analyze(p, k, image_model=settings.image_model)
     )
 
     samples = collect_samples(dataset_dir, target_kind=target_kind)
-    grouped: dict[str, list[tuple[str, str, float]]] = {"image": [], "audio": []}
-    errors: dict[str, int] = {"image": 0, "audio": 0}
+    predictions: list[tuple[str, str, float]] = []
+    errors = 0
 
     for sample in samples:
         start = time.perf_counter()
@@ -144,17 +132,13 @@ def evaluate_dataset(
             elapsed_ms = (time.perf_counter() - start) * 1000.0
             top_label = normalize_label(res[0]["label"]) if res else "unknown"
             if top_label not in ("real", "fake"):
-                errors[sample.kind] += 1
+                errors += 1
                 continue
-            grouped[sample.kind].append((sample.ground_truth, top_label, elapsed_ms))
+            predictions.append((sample.ground_truth, top_label, elapsed_ms))
         except Exception:
-            errors[sample.kind] += 1
+            errors += 1
 
-    output: dict[str, EvalMetrics] = {}
-    for kind in ("image", "audio"):
-        if target_kind in ("all", kind):
-            output[kind] = compute_metrics(kind, grouped[kind], errors=errors[kind])
-    return output
+    return {"image": compute_metrics("image", predictions, errors=errors)}
 
 
 def format_markdown_table(metrics_map: dict[str, EvalMetrics]) -> str:
@@ -163,10 +147,10 @@ def format_markdown_table(metrics_map: dict[str, EvalMetrics]) -> str:
         "| Media | Sampel | Accuracy | Precision | Recall | F1 | Latensi Rata-rata |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
-    label_map = {"image": "Gambar", "audio": "Suara"}
     for kind, m in metrics_map.items():
+        label = "Gambar" if kind == "image" else kind
         lines.append(
-            f"| {label_map.get(kind, kind)} | {m.evaluated} | "
+            f"| {label} | {m.evaluated} | "
             f"{m.accuracy:.2%} | {m.precision:.2%} | {m.recall:.2%} | {m.f1:.2%} | "
             f"{m.avg_latency_ms:.1f} ms |"
         )
@@ -175,19 +159,13 @@ def format_markdown_table(metrics_map: dict[str, EvalMetrics]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Evaluasi akurasi dan latensi model TabayyunBot pada dataset uji."
+        description="Evaluasi akurasi dan latensi model gambar TabayyunBot pada dataset uji."
     )
     parser.add_argument(
         "--dataset",
         type=Path,
         default=Path(__file__).resolve().parent / "dataset",
         help="Path folder dataset berisi real/ dan fake/ (default: ./dataset)",
-    )
-    parser.add_argument(
-        "--media",
-        choices=("all", "image", "audio"),
-        default="all",
-        help="Jenis media yang dievaluasi",
     )
     parser.add_argument(
         "--output",
@@ -197,14 +175,14 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    results = evaluate_dataset(args.dataset, target_kind=args.media)
+    results = evaluate_dataset(args.dataset)
     print(format_markdown_table(results))
     print()
-    for kind, m in results.items():
-        print(
-            f"[{kind.upper()}] Confusion Matrix -> "
-            f"TP={m.tp}, FP={m.fp}, TN={m.tn}, FN={m.fn}, Error={m.errors}"
-        )
+    m = results["image"]
+    print(
+        f"[IMAGE] Confusion Matrix -> "
+        f"TP={m.tp}, FP={m.fp}, TN={m.tn}, FN={m.fn}, Error={m.errors}"
+    )
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

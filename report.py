@@ -1,4 +1,4 @@
-"""Penyusun laporan hasil analisis dan jawaban kontekstual TabayyunBot."""
+"""Penyusun laporan hasil analisis gambar dan jawaban kontekstual TabayyunBot."""
 
 from typing import Any
 
@@ -35,15 +35,14 @@ def format_report(
     is_likely_screenshot: bool = False,
     hoax_cues_warning: str = "",
 ) -> str:
-    """Merangkai laporan identifikasi media, konteks, metadata, dan SHA-256."""
-    kind_label = "Gambar" if kind == "image" else "Suara/Audio"
+    """Merangkai laporan identifikasi gambar, konteks, metadata, dan SHA-256."""
     if results:
         scores = "\n".join(f"- {r['label']}: {r['score']:.1%}" for r in results)
     else:
         scores = "- Tidak ada skor dari model."
 
     sections = [
-        f"Identifikasi Awal ({kind_label})",
+        "Identifikasi Awal (Gambar)",
         "-" * 32,
         f"Indikasi model AI:\n{scores}",
     ]
@@ -87,22 +86,21 @@ def format_context_answer(user_text: str, last_media: dict[str, Any] | None = No
         for phrase in ("kamu siapa", "kamu itu apa", "siapa kamu", "apa itu tabayyun")
     ):
         return (
-            "Saya TabayyunBot — asisten pemeriksa indikasi manipulasi gambar/suara "
+            "Saya TabayyunBot — asisten pemeriksa indikasi manipulasi gambar "
             "dan penelusur berita otomatis.\n"
             "Saya akan langsung mencarikan berita terkait pertanyaan Anda sekarang..."
         )
 
     if last_media:
-        kind_name = "gambar" if last_media.get("kind") == "image" else "audio"
         top_indication = last_media.get("top_indication", "-")
         return (
-            f"Baik, pertanyaan/konteks Anda terkait {kind_name} terakhir "
+            f"Baik, pertanyaan/konteks Anda terkait gambar terakhir "
             f"(indikasi AI: {top_indication}) sudah saya terima:\n"
-            f"\"{cleaned}\"\n\n"
+            f'"{cleaned}"\n\n'
             "Sedang melakukan crawling berita untuk mencari web dan liputan yang sesuai..."
         )
 
     return (
-        f"Pertanyaan/konteks diterima: \"{cleaned}\"\n"
+        f'Pertanyaan/konteks diterima: "{cleaned}"\n'
         "Sedang melakukan crawling berita dari media tepercaya untuk Anda..."
     )
