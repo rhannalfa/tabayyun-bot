@@ -1,5 +1,9 @@
 const analyzeForm = document.getElementById("analyze-form");
+const dropzone = document.getElementById("dropzone");
 const mediaFileInput = document.getElementById("media-file");
+const fileMetaBar = document.getElementById("file-meta-bar");
+const fileMetaName = document.getElementById("file-meta-name");
+const clearFileBtn = document.getElementById("clear-file-btn");
 const mediaCaptionInput = document.getElementById("media-caption");
 const analyzeBtn = document.getElementById("analyze-btn");
 const analyzeProgressWrap = document.getElementById("analyze-progress-wrap");
@@ -29,6 +33,7 @@ const metadataText = document.getElementById("metadata-text");
 const sha256Code = document.getElementById("sha256-code");
 const tabayyunNotice = document.getElementById("tabayyun-notice");
 const liveStatus = document.getElementById("live-status");
+const themeToggle = document.getElementById("theme-toggle");
 
 let lastMedia = null;
 let previewObjectUrl = null;
@@ -42,18 +47,58 @@ function announce(message) {
   });
 }
 
-mediaFileInput.addEventListener("change", () => {
+// Theme toggle (persisted in localStorage cleanly)
+function applyTheme(theme) {
+  if (theme === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+    themeToggle.setAttribute("aria-pressed", "true");
+    themeToggle.setAttribute("aria-label", "Aktifkan mode terang");
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+    themeToggle.setAttribute("aria-pressed", "false");
+    themeToggle.setAttribute("aria-label", "Aktifkan mode gelap");
+  }
+}
+
+const savedTheme = localStorage.getItem("tabayyun_theme");
+if (
+  savedTheme === "dark" ||
+  (!savedTheme && window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+) {
+  applyTheme("dark");
+}
+
+themeToggle.addEventListener("click", () => {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const next = isDark ? "light" : "dark";
+  applyTheme(next);
+  localStorage.setItem("tabayyun_theme", next);
+});
+
+// Drag-and-drop & preview
+function formatFileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function updateSelectedFilePreview() {
   if (previewObjectUrl) {
     URL.revokeObjectURL(previewObjectUrl);
     previewObjectUrl = null;
   }
+
   const file = mediaFileInput.files?.[0];
   if (!file) {
+    fileMetaBar.hidden = true;
     previewBox.hidden = true;
     imagePreview.hidden = true;
     audioPreview.hidden = true;
     return;
   }
+
+  fileMetaName.textContent = `${file.name} (${formatFileSize(file.size)})`;
+  fileMetaBar.hidden = false;
 
   previewObjectUrl = URL.createObjectURL(file);
   previewBox.hidden = false;
@@ -66,6 +111,45 @@ mediaFileInput.addEventListener("change", () => {
     audioPreview.hidden = false;
     imagePreview.hidden = true;
   }
+}
+
+mediaFileInput.addEventListener("change", updateSelectedFilePreview);
+
+clearFileBtn.addEventListener("click", () => {
+  mediaFileInput.value = "";
+  updateSelectedFilePreview();
+  mediaFileInput.focus();
+});
+
+["dragenter", "dragover"].forEach((evtName) => {
+  dropzone.addEventListener(evtName, (e) => {
+    e.preventDefault();
+    dropzone.classList.add("is-dragover");
+  });
+});
+
+["dragleave", "drop"].forEach((evtName) => {
+  dropzone.addEventListener(evtName, (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("is-dragover");
+  });
+});
+
+dropzone.addEventListener("drop", (e) => {
+  const files = e.dataTransfer?.files;
+  if (files && files.length > 0) {
+    mediaFileInput.files = files;
+    updateSelectedFilePreview();
+  }
+});
+
+// Quick example chips
+document.querySelectorAll(".chip-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const sample = btn.getAttribute("data-sample") || "";
+    contextQueryInput.value = sample;
+    contextQueryInput.focus();
+  });
 });
 
 function renderScores(scores) {
@@ -126,7 +210,7 @@ function renderNews(data) {
 
   if (!data.articles || data.articles.length === 0) {
     const empty = document.createElement("p");
-    empty.className = "muted";
+    empty.className = "hint";
     empty.textContent =
       "Belum ditemukan berita yang cocok secara otomatis. Coba ubah kata kunci konteks yang lebih spesifik.";
     newsList.append(empty);

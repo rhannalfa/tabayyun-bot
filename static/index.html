@@ -5,9 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="TabayyunBot Web — Pemeriksaan indikasi manipulasi gambar dan suara (AI, OCR, EXIF, SHA-256) serta crawling berita otomatis berbasis prinsip Tabayyun."
+      content="TabayyunBot Web — Verifikasi awal indikasi manipulasi gambar dan suara (AI, OCR, EXIF, SHA-256) serta crawling berita otomatis berbasis prinsip Tabayyun."
     />
     <title>TabayyunBot Web — Verifikasi Awal Gambar &amp; Suara</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
@@ -17,50 +23,144 @@
 
     <header class="site-header">
       <div class="header-inner">
-        <div class="brand">
-          <span class="brand-badge" aria-hidden="true">TB</span>
-          <div>
-            <p class="brand-title">TabayyunBot Web</p>
-            <p class="brand-subtitle">
-              Pemeriksaan Indikasi Media &amp; Crawling Berita Otomatis (QS. Al-Hujurat: 6)
-            </p>
-          </div>
-        </div>
-        <span class="privacy-tag">Zero-Retention: File Dihapus Setelah Dianalisis</span>
+        <a href="/" class="brand" aria-label="Beranda TabayyunBot Web">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong class="brand-title">TabayyunBot Web</strong>
+            <span class="brand-subtitle">Verifikasi Media &amp; Crawling Berita</span>
+          </span>
+        </a>
+
+        <nav class="header-actions" aria-label="Utilitas aplikasi">
+          <span class="trust-pill">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            Zero-Retention
+          </span>
+
+          <a href="#prinsip-tabayyun" class="nav-link">Landasan Syariah</a>
+
+          <button
+            type="button"
+            id="theme-toggle"
+            class="btn btn-ghost btn-icon"
+            aria-pressed="false"
+            aria-label="Aktifkan mode gelap"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </nav>
       </div>
     </header>
 
     <div class="visually-hidden" id="live-status" role="status" aria-live="polite"></div>
 
     <main id="main-content" class="container" tabindex="-1">
-      <section class="hero-intro">
-        <h1>Periksa Gambar &amp; Suara Sebelum Menyebarkan</h1>
-        <p class="muted">
-          Unggah gambar, screenshot, atau rekaman suara untuk melihat indikasi model AI,
-          ekstraksi teks konteks (OCR), metadata EXIF, sidik jari SHA-256, dan pencocokan
-          berita otomatis dari media tepercaya.
+      <section class="hero-section" aria-labelledby="hero-title">
+        <div class="hero-badge">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z" />
+          </svg>
+          <span>ICT &amp; Islam Topik C • QS. Al-Hujurat: 6 &amp; Hifz al-Irdh</span>
+        </div>
+
+        <h1 id="hero-title" class="hero-title">
+          Periksa Gambar &amp; Suara Sebelum Menyebarkan
+        </h1>
+        <p class="hero-lead">
+          Sistem verifikasi awal untuk membendung hoaks visual, tangkapan layar manipulatif,
+          dan kloning suara. Menggabungkan deteksi AI, pembacaan konteks OCR, forensik EXIF/SHA-256,
+          serta pencocokan berita media tepercaya secara otomatis.
         </p>
+
+        <ul class="pillar-strip" aria-label="Keunggulan utama">
+          <li class="pillar-item">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+            </svg>
+            <div>
+              <strong>Citra &amp; Audio AI</strong>
+              <span>Deteksi indikasi manipulasi sintetis</span>
+            </div>
+          </li>
+          <li class="pillar-item">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6M8 13h8M8 17h5" />
+            </svg>
+            <div>
+              <strong>OCR &amp; Forensik</strong>
+              <span>Ekstrak teks screenshot, EXIF &amp; SHA-256</span>
+            </div>
+          </li>
+          <li class="pillar-item">
+            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
+            <div>
+              <strong>News Crawling</strong>
+              <span>Cari liputan resmi untuk verifikasi silang</span>
+            </div>
+          </li>
+        </ul>
       </section>
 
       <div class="workspace-grid">
         <section class="panel" aria-labelledby="upload-heading">
-          <h2 id="upload-heading" class="panel-title">1. Unggah Media &amp; Konteks</h2>
+          <div class="panel-head">
+            <span class="step-num" aria-hidden="true">1</span>
+            <div>
+              <h2 id="upload-heading" class="panel-title">Unggah Media &amp; Konteks</h2>
+              <p class="panel-desc">Foto, screenshot berita, voice note, atau rekaman audio.</p>
+            </div>
+          </div>
+
           <form id="analyze-form" novalidate>
             <div class="form-group">
               <label for="media-file">
-                File gambar atau audio <span aria-hidden="true">*</span>
+                Berkas gambar atau audio <span aria-hidden="true">*</span>
               </label>
-              <span id="file-hint" class="hint">
-                Mendukung JPG, PNG, WEBP, WAV, MP3, OGG (maksimal 20 MB).
-              </span>
-              <input
-                id="media-file"
-                name="file"
-                type="file"
-                accept="image/*,audio/*"
-                aria-describedby="file-hint"
-                required
-              />
+              <div id="dropzone" class="dropzone">
+                <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <p class="dropzone-title">Seret berkas ke sini atau pilih dari perangkat</p>
+                <p id="file-hint" class="hint">
+                  JPG, PNG, WEBP, WAV, MP3, OGG • Maksimal 20 MB
+                </p>
+                <input
+                  id="media-file"
+                  name="file"
+                  type="file"
+                  accept="image/*,audio/*"
+                  aria-describedby="file-hint"
+                  required
+                />
+              </div>
+              <div id="file-meta-bar" class="file-meta-bar" hidden>
+                <span id="file-meta-name" class="file-meta-name"></span>
+                <button type="button" id="clear-file-btn" class="btn btn-ghost btn-sm">
+                  Hapus pilihan
+                </button>
+              </div>
             </div>
 
             <div id="preview-box" class="preview-box" hidden>
@@ -70,28 +170,32 @@
 
             <div class="form-group">
               <label for="media-caption">
-                Caption atau konteks klaim (opsional)
+                Caption atau narasi klaim (opsional)
               </label>
               <span id="caption-hint" class="hint">
-                Jika dikosongkan pada screenshot berteks, sistem otomatis membaca teksnya lewat OCR.
+                Kosongkan jika screenshot sudah memuat teks; sistem otomatis membacanya lewat OCR.
               </span>
               <textarea
                 id="media-caption"
                 name="caption"
                 rows="3"
-                placeholder="Contoh: Benarkah foto banjir di wilayah Jakarta ini kejadian terbaru?"
+                placeholder="Contoh: Benarkah foto banjir di Jakarta Selatan ini kejadian terbaru?"
                 aria-describedby="caption-hint"
               ></textarea>
             </div>
 
             <button type="submit" id="analyze-btn" class="btn btn-primary btn-full">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.35-4.35" />
+              </svg>
               Identifikasi Media &amp; Cari Berita
             </button>
           </form>
 
           <div id="analyze-progress-wrap" class="progress-wrap" hidden>
             <label for="analyze-progress" id="analyze-progress-label" class="hint">
-              Sedang menganalisis media...
+              Sedang mengidentifikasi media, metadata, dan konteks OCR...
             </label>
             <progress id="analyze-progress" aria-labelledby="analyze-progress-label"></progress>
           </div>
@@ -100,12 +204,13 @@
         </section>
 
         <section class="panel" aria-labelledby="context-heading">
-          <h2 id="context-heading" class="panel-title">2. Tanya Jawab &amp; Crawling Berita</h2>
-          <p class="muted">
-            Anda juga dapat langsung menuliskan pertanyaan atau konteks (baik terkait gambar
-            yang baru diperiksa maupun klaim teks baru). Bot menjawab terlebih dahulu lalu
-            menampilkan link berita yang sesuai.
-          </p>
+          <div class="panel-head">
+            <span class="step-num" aria-hidden="true">2</span>
+            <div>
+              <h2 id="context-heading" class="panel-title">Tanya Jawab &amp; Crawling Berita</h2>
+              <p class="panel-desc">Bot menjawab konteks Anda terlebih dahulu lalu mencarikan berita terkait.</p>
+            </div>
+          </div>
 
           <form id="crawl-form" novalidate>
             <div class="form-group">
@@ -116,33 +221,53 @@
                 id="context-query"
                 name="query"
                 type="text"
-                placeholder="Contoh: pengecoran jalan Istana Jatinangor Cileunyi"
+                placeholder="Contoh: pengecoran jalan Jatinangor Cileunyi"
                 required
               />
             </div>
 
+            <div class="quick-chips" aria-label="Contoh kata kunci cepat">
+              <span class="chip-label">Contoh cepat:</span>
+              <button type="button" class="chip-btn" data-sample="banjir Jakarta Selatan hari ini">
+                Banjir Jakarta
+              </button>
+              <button type="button" class="chip-btn" data-sample="pengecoran jalan Jatinangor Cileunyi">
+                Jalan Jatinangor
+              </button>
+            </div>
+
             <button type="submit" id="crawl-btn" class="btn btn-secondary btn-full">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
               Jawab &amp; Crawling Berita Terkait
             </button>
           </form>
 
           <div id="crawl-progress-wrap" class="progress-wrap" hidden>
-            <label for="crawl-progress" class="hint">
-              Sedang melakukan crawling berita...
+            <label for="crawl-progress" id="crawl-progress-label" class="hint">
+              Sedang melakukan crawling berita dari media tepercaya...
             </label>
-            <progress id="crawl-progress"></progress>
+            <progress id="crawl-progress" aria-labelledby="crawl-progress-label"></progress>
           </div>
 
           <div id="crawl-error" class="alert alert-error" role="alert" hidden></div>
 
           <article id="answer-card" class="card answer-card" hidden>
-            <h3>Jawaban Kontekstual</h3>
+            <div class="card-title-row">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <h3>Jawaban Kontekstual</h3>
+            </div>
             <p id="answer-text"></p>
           </article>
 
-          <section id="news-section" aria-labelledby="news-heading" hidden>
-            <h3 id="news-heading" class="sub-heading">Berita Terkait yang Ditemukan</h3>
-            <p id="news-query-meta" class="hint"></p>
+          <section id="news-section" class="news-section" aria-labelledby="news-heading" hidden>
+            <div class="news-header">
+              <h3 id="news-heading" class="sub-heading">Berita Terkait yang Ditemukan</h3>
+              <p id="news-query-meta" class="hint"></p>
+            </div>
             <div id="news-list" class="news-list"></div>
           </section>
         </section>
@@ -150,29 +275,54 @@
 
       <section id="result-section" class="panel result-panel" aria-labelledby="result-heading" hidden>
         <div class="result-header">
-          <h2 id="result-heading" class="panel-title">Hasil Identifikasi Awal</h2>
+          <div>
+            <h2 id="result-heading" class="panel-title">Laporan Identifikasi Awal</h2>
+            <p class="panel-desc">Ringkasan indikasi AI, konteks terbaca, dan metadata forensik file.</p>
+          </div>
           <span id="result-kind-badge" class="badge"></span>
         </div>
 
         <div class="result-grid">
           <article class="card">
-            <h3>Indikasi Model AI</h3>
+            <div class="card-title-row">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" />
+              </svg>
+              <h3>Indikasi Model AI</h3>
+            </div>
             <div id="scores-container" class="scores-list"></div>
             <p id="screenshot-note" class="alert alert-info" hidden></p>
           </article>
 
           <article class="card">
-            <h3>Konteks Teridentifikasi</h3>
+            <div class="card-title-row">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 7V4h16v3M9 20h6M12 4v16" />
+              </svg>
+              <h3>Konteks Teridentifikasi</h3>
+            </div>
             <p id="context-summary-text" class="pre-wrap"></p>
           </article>
 
           <article class="card">
-            <h3>Metadata File</h3>
+            <div class="card-title-row">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <h3>Metadata File</h3>
+            </div>
             <pre id="metadata-text" class="mono-block"></pre>
           </article>
 
           <article class="card">
-            <h3>Sidik Jari File (SHA-256)</h3>
+            <div class="card-title-row">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04.054-.09A13.916 13.916 0 0 0 8 11a4 4 0 1 1 8 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0 0 15.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 0 0 8 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
+              </svg>
+              <h3>Sidik Jari File (SHA-256)</h3>
+            </div>
             <div class="copyable">
               <pre><code id="sha256-code"></code></pre>
               <span class="copy">
@@ -193,11 +343,39 @@
 
         <p id="tabayyun-notice" class="alert alert-warning"></p>
       </section>
+
+      <section id="prinsip-tabayyun" class="panel sharia-panel" aria-labelledby="sharia-heading">
+        <h2 id="sharia-heading" class="panel-title">Landasan Syariah &amp; Etika Penggunaan</h2>
+        <div class="sharia-grid">
+          <article class="card">
+            <h3>QS. Al-Hujurat: 6 (Tabayyun)</h3>
+            <p>
+              Skor kecerdasan buatan disajikan hanya sebagai indikasi awal, bukan vonis
+              asli atau palsu. Pengguna selalu diarahkan untuk membandingkan informasi dengan
+              berita resmi sebelum menyebarkannya.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Hifz al-Irdh (Menjaga Kehormatan)</h3>
+            <p>
+              Berkas gambar dan suara hanya diproses sementara di direktori temporer terisolasi
+              lalu dihapus otomatis segera setelah hasil analisis dikirim ke browser Anda.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Pencegahan Fitnah &amp; Namimah</h3>
+            <p>
+              Sistem tidak melabeli tokoh atau individu tertentu dan menjelaskan secara transparan
+              keterbatasan model terhadap tangkapan layar maupun media terkompresi.
+            </p>
+          </article>
+        </div>
+      </section>
     </main>
 
     <footer class="site-footer">
       <p>
-        TabayyunBot Web — Tugas Besar ICT dan Islam (Topik C). Hasil AI adalah indikasi awal,
+        TabayyunBot Web — Tugas Besar ICT dan Islam (Topik C). Hasil analisis bersifat indikatif,
         bukan vonis mutlak.
       </p>
     </footer>
