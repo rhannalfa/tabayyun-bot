@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="TabayyunBot Web — Pemeriksaan indikasi manipulasi gambar dan suara (AI, OCR, EXIF, SHA-256) serta crawling berita otomatis berbasis prinsip Tabayyun."
+    />
+    <title>TabayyunBot Web — Verifikasi Awal Gambar &amp; Suara</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link visually-hidden">
+      Lewati ke konten utama
+    </a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">TB</span>
+          <div>
+            <p class="brand-title">TabayyunBot Web</p>
+            <p class="brand-subtitle">
+              Pemeriksaan Indikasi Media &amp; Crawling Berita Otomatis (QS. Al-Hujurat: 6)
+            </p>
+          </div>
+        </div>
+        <span class="privacy-tag">Zero-Retention: File Dihapus Setelah Dianalisis</span>
+      </div>
+    </header>
+
+    <div class="visually-hidden" id="live-status" role="status" aria-live="polite"></div>
+
+    <main id="main-content" class="container" tabindex="-1">
+      <section class="hero-intro">
+        <h1>Periksa Gambar &amp; Suara Sebelum Menyebarkan</h1>
+        <p class="muted">
+          Unggah gambar, screenshot, atau rekaman suara untuk melihat indikasi model AI,
+          ekstraksi teks konteks (OCR), metadata EXIF, sidik jari SHA-256, dan pencocokan
+          berita otomatis dari media tepercaya.
+        </p>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="panel" aria-labelledby="upload-heading">
+          <h2 id="upload-heading" class="panel-title">1. Unggah Media &amp; Konteks</h2>
+          <form id="analyze-form" novalidate>
+            <div class="form-group">
+              <label for="media-file">
+                File gambar atau audio <span aria-hidden="true">*</span>
+              </label>
+              <span id="file-hint" class="hint">
+                Mendukung JPG, PNG, WEBP, WAV, MP3, OGG (maksimal 20 MB).
+              </span>
+              <input
+                id="media-file"
+                name="file"
+                type="file"
+                accept="image/*,audio/*"
+                aria-describedby="file-hint"
+                required
+              />
+            </div>
+
+            <div id="preview-box" class="preview-box" hidden>
+              <img id="image-preview" alt="Pratinjau gambar yang dipilih" hidden />
+              <audio id="audio-preview" controls hidden></audio>
+            </div>
+
+            <div class="form-group">
+              <label for="media-caption">
+                Caption atau konteks klaim (opsional)
+              </label>
+              <span id="caption-hint" class="hint">
+                Jika dikosongkan pada screenshot berteks, sistem otomatis membaca teksnya lewat OCR.
+              </span>
+              <textarea
+                id="media-caption"
+                name="caption"
+                rows="3"
+                placeholder="Contoh: Benarkah foto banjir di wilayah Jakarta ini kejadian terbaru?"
+                aria-describedby="caption-hint"
+              ></textarea>
+            </div>
+
+            <button type="submit" id="analyze-btn" class="btn btn-primary btn-full">
+              Identifikasi Media &amp; Cari Berita
+            </button>
+          </form>
+
+          <div id="analyze-progress-wrap" class="progress-wrap" hidden>
+            <label for="analyze-progress" id="analyze-progress-label" class="hint">
+              Sedang menganalisis media...
+            </label>
+            <progress id="analyze-progress" aria-labelledby="analyze-progress-label"></progress>
+          </div>
+
+          <div id="analyze-error" class="alert alert-error" role="alert" hidden></div>
+        </section>
+
+        <section class="panel" aria-labelledby="context-heading">
+          <h2 id="context-heading" class="panel-title">2. Tanya Jawab &amp; Crawling Berita</h2>
+          <p class="muted">
+            Anda juga dapat langsung menuliskan pertanyaan atau konteks (baik terkait gambar
+            yang baru diperiksa maupun klaim teks baru). Bot menjawab terlebih dahulu lalu
+            menampilkan link berita yang sesuai.
+          </p>
+
+          <form id="crawl-form" novalidate>
+            <div class="form-group">
+              <label for="context-query">
+                Pertanyaan atau kata kunci konteks <span aria-hidden="true">*</span>
+              </label>
+              <input
+                id="context-query"
+                name="query"
+                type="text"
+                placeholder="Contoh: pengecoran jalan Istana Jatinangor Cileunyi"
+                required
+              />
+            </div>
+
+            <button type="submit" id="crawl-btn" class="btn btn-secondary btn-full">
+              Jawab &amp; Crawling Berita Terkait
+            </button>
+          </form>
+
+          <div id="crawl-progress-wrap" class="progress-wrap" hidden>
+            <label for="crawl-progress" class="hint">
+              Sedang melakukan crawling berita...
+            </label>
+            <progress id="crawl-progress"></progress>
+          </div>
+
+          <div id="crawl-error" class="alert alert-error" role="alert" hidden></div>
+
+          <article id="answer-card" class="card answer-card" hidden>
+            <h3>Jawaban Kontekstual</h3>
+            <p id="answer-text"></p>
+          </article>
+
+          <section id="news-section" aria-labelledby="news-heading" hidden>
+            <h3 id="news-heading" class="sub-heading">Berita Terkait yang Ditemukan</h3>
+            <p id="news-query-meta" class="hint"></p>
+            <div id="news-list" class="news-list"></div>
+          </section>
+        </section>
+      </div>
+
+      <section id="result-section" class="panel result-panel" aria-labelledby="result-heading" hidden>
+        <div class="result-header">
+          <h2 id="result-heading" class="panel-title">Hasil Identifikasi Awal</h2>
+          <span id="result-kind-badge" class="badge"></span>
+        </div>
+
+        <div class="result-grid">
+          <article class="card">
+            <h3>Indikasi Model AI</h3>
+            <div id="scores-container" class="scores-list"></div>
+            <p id="screenshot-note" class="alert alert-info" hidden></p>
+          </article>
+
+          <article class="card">
+            <h3>Konteks Teridentifikasi</h3>
+            <p id="context-summary-text" class="pre-wrap"></p>
+          </article>
+
+          <article class="card">
+            <h3>Metadata File</h3>
+            <pre id="metadata-text" class="mono-block"></pre>
+          </article>
+
+          <article class="card">
+            <h3>Sidik Jari File (SHA-256)</h3>
+            <div class="copyable">
+              <pre><code id="sha256-code"></code></pre>
+              <span class="copy">
+                <button
+                  type="button"
+                  class="copy-button btn btn-secondary btn-sm"
+                  command="--copy"
+                  commandfor="sha256-code"
+                  aria-label="Salin hash SHA-256"
+                >
+                  Salin SHA-256
+                </button>
+                <span class="tip" role="status"></span>
+              </span>
+            </div>
+          </article>
+        </div>
+
+        <p id="tabayyun-notice" class="alert alert-warning"></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        TabayyunBot Web — Tugas Besar ICT dan Islam (Topik C). Hasil AI adalah indikasi awal,
+        bukan vonis mutlak.
+      </p>
+    </footer>
+
+    <script type="module" src="/static/app.js"></script>
+  </body>
+</html>

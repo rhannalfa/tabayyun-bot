@@ -162,18 +162,10 @@ def clean_ocr_lines(raw_lines: list[str], max_chars: int = 280) -> str:
                 continue
             if len(w) <= 2 and w_low not in ("di", "ke", "rt", "rw"):
                 continue
-            # Abaikan potongan OCR pendek berhuruf kapital semua yang terpotong (mis. TNFO, CILCNYI)
-            if w.isupper() and len(w) <= 6 and w_low not in ("jalan", "maaf", "info"):
-                continue
 
             kept_words.extend(_split_glued_words(w))
 
         if len(kept_words) < 3:
-            continue
-
-        # Abaikan baris yang mayoritas berupa kapital acak/stiker rusak
-        alpha_words = [w for w in kept_words if w.isalpha()]
-        if alpha_words and sum(1 for w in alpha_words if w.isupper()) / len(alpha_words) > 0.7:
             continue
 
         segment = " ".join(kept_words)
@@ -210,6 +202,8 @@ def extract_image_text(path: str | Path, max_chars: int = 280) -> str:
                 continue
             box, text, conf = item[0], str(item[1]).strip(), float(item[2])
             if not text or conf < 0.60:
+                continue
+            if text.isupper() and conf < 0.80:
                 continue
             # Abaikan status bar paling atas (<12% tinggi gambar) pada screenshot panjang
             try:
