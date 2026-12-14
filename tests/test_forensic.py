@@ -5,6 +5,7 @@ from PIL import Image
 
 from forensic import (
     clean_ocr_lines,
+    detect_hoax_cues,
     detect_media_kind,
     fact_links,
     identify_image_context,
@@ -94,3 +95,17 @@ def test_clean_ocr_lines_strips_social_noise_and_splits_glued_words():
     assert "Istana Jatinangor" in cleaned
     assert "ditutup sementara" in cleaned
     assert "cileunyi" in cleaned.lower()
+
+
+def test_detect_hoax_cues_and_poster_ocr():
+    cleaned = clean_ocr_lines([
+        ("Ustadz", 0.99),
+        ("AdiHidayat", 0.99),
+        ("BERBAGAIHADIAH", 0.99),
+        ("SERATUS JUTA", 0.95),
+    ])
+    assert "Adi Hidayat" in cleaned
+    assert "SERATUS JUTA" in cleaned
+
+    warning = detect_hoax_cues(cleaned)
+    assert "Pencatutan Tokoh" in warning

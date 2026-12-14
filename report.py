@@ -33,6 +33,7 @@ def format_report(
     kind: str = "image",
     context_summary: str | None = None,
     is_likely_screenshot: bool = False,
+    hoax_cues_warning: str = "",
 ) -> str:
     """Merangkai laporan identifikasi media, konteks, metadata, dan SHA-256."""
     kind_label = "Gambar" if kind == "image" else "Suara/Audio"
@@ -46,6 +47,9 @@ def format_report(
         "-" * 32,
         f"Indikasi model AI:\n{scores}",
     ]
+
+    if hoax_cues_warning:
+        sections.append(hoax_cues_warning)
 
     if is_likely_screenshot and kind == "image":
         sections.append(SCREENSHOT_AI_NOTE)

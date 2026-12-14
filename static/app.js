@@ -27,6 +27,7 @@ const newsList = document.getElementById("news-list");
 const resultSection = document.getElementById("result-section");
 const resultKindBadge = document.getElementById("result-kind-badge");
 const scoresContainer = document.getElementById("scores-container");
+const hoaxWarningNote = document.getElementById("hoax-warning-note");
 const screenshotNote = document.getElementById("screenshot-note");
 const contextSummaryText = document.getElementById("context-summary-text");
 const metadataText = document.getElementById("metadata-text");
@@ -186,6 +187,13 @@ function renderAnalysisResult(data) {
     data.kind === "image" ? `Gambar (${data.filename})` : `Audio (${data.filename})`;
 
   renderScores(data.scores);
+
+  if (data.hoax_cues_warning) {
+    hoaxWarningNote.textContent = data.hoax_cues_warning;
+    hoaxWarningNote.hidden = false;
+  } else {
+    hoaxWarningNote.hidden = true;
+  }
 
   if (data.is_likely_screenshot && data.screenshot_note) {
     screenshotNote.textContent = data.screenshot_note;

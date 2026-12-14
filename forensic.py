@@ -1,4 +1,4 @@
-"""Utilitas forensik media: hash SHA-256, ekstraksi metadata, OCR konteks gambar, dan cek fakta."""
+"""Utilitas forensik media: hash SHA-256, ekstraksi metadata, OCR konteks gambar, dan deteksi pola pencatutan."""
 
 from dataclasses import dataclass
 from functools import lru_cache
@@ -58,6 +58,55 @@ COMPOUND_SPLITS = (
     "kecelakaan",
     "resmi",
     "diduga",
+    "berbagai",
+    "berbagi",
+    "hadiah",
+    "total",
+    "seratus",
+    "juta",
+    "miliar",
+    "rezeki",
+    "untuk",
+    "semua",
+    "masyarakat",
+    "indonesia",
+    "hidayat",
+    "somad",
+    "ustadz",
+    "ustaz",
+)
+
+PRIZE_SCAM_KEYWORDS = (
+    "hadiah",
+    "seratus juta",
+    "100 juta",
+    "juta",
+    "miliar",
+    "giveaway",
+    "undian",
+    "berbagi rezeki",
+    "bagi-bagi",
+    "bantuan dana",
+    "transfer",
+    "klaim hadiah",
+    "pemenang",
+)
+
+FIGURE_KEYWORDS = (
+    "ustadz",
+    "ustaz",
+    "ustade",
+    "ulama",
+    "habib",
+    "kyai",
+    "kiai",
+    "syekh",
+    "adi hidayat",
+    "abdul somad",
+    "buya yahya",
+    "presiden",
+    "menteri",
+    "gubernur",
 )
 
 
@@ -68,6 +117,7 @@ class MediaContext:
     search_query: str
     has_camera_exif: bool
     is_likely_screenshot: bool
+    hoax_cues_warning: str = ""
 
 
 def detect_media_kind(path: str | Path, mime_type: str | None = None) -> str | None:
@@ -101,9 +151,17 @@ def _get_ocr_engine():
 
 
 def _split_glued_words(token: str) -> list[str]:
-    """Memecah kata majemuk yang menempel akibat spasi hilang di OCR (mis. ditutupsementara)."""
+    """Memecah kata majemuk/CamelCase yang menempel akibat spasi hilang di OCR."""
+    # Pecah CamelCase (mis. AdiHidayat -> Adi Hidayat, untukSemua -> untuk Semua)
+    camel = re.sub(r"([a-z])([A-Z])", r"\1 \2", token)
+    if " " in camel:
+        out: list[str] = []
+        for part in camel.split():
+            out.extend(_split_glued_words(part))
+        return out
+
     lower = token.lower()
-    if len(lower) < 11 or "_" in lower or "." in lower:
+    if len(lower) < 9 or "_" in lower or "." in lower:
         return [token]
 
     for part in COMPOUND_SPLITS:
@@ -124,24 +182,30 @@ def _split_glued_words(token: str) -> list[str]:
     return [token]
 
 
-def clean_ocr_lines(raw_lines: list[str], max_chars: int = 280) -> str:
+def clean_ocr_lines(
+    raw_lines: list[str] | list[tuple[str, float]],
+    max_chars: int = 320,
+) -> str:
     """Membersihkan noise UI media sosial, timestamp, handle akun, dan kata menempel."""
     cleaned_segments: list[str] = []
     seen_segments: set[str] = set()
     extra_hints: list[str] = []
 
-    for raw in raw_lines:
-        line = (raw or "").strip()
+    for item in raw_lines:
+        if isinstance(item, tuple):
+            line, conf = str(item[0]).strip(), float(item[1])
+        else:
+            line, conf = str(item).strip(), 0.90
+
         if not line:
             continue
         low = line.lower()
 
         if any(noise in low for noise in UI_NOISE_PATTERNS):
             continue
-        if re.fullmatch(r"[\d:./\-\s]+", line):
+        if re.fullmatch(r"[\d:./\-\s]+", line) and not re.fullmatch(r"\d{2,4}", line):
             continue
 
-        # Ekstrak petunjuk daerah dari akun info publik (mis. info_cileunyi -> cileunyi)
         for m in re.finditer(r"\binfo[_.\s-]?([a-zA-Z]{4,})\b", low):
             place = m.group(1)
             if place not in extra_hints:
@@ -153,20 +217,30 @@ def clean_ocr_lines(raw_lines: list[str], max_chars: int = 280) -> str:
             w_low = w.lower()
             if any(noise in w_low for noise in UI_NOISE_PATTERNS):
                 continue
-            # Buang username/handle seperti cartenszz_21, llsei.rvnp, hei_pulll
             if ("_" in w or "." in w) and not w_low.startswith("info"):
                 continue
             if w_low.startswith("info") and ("_" in w_low or len(w_low) > 6):
                 continue
-            if re.fullmatch(r"\d+(?:/\d+)?", w):
+            if re.fullmatch(r"\d+/\d+", w):
                 continue
             if len(w) <= 2 and w_low not in ("di", "ke", "rt", "rw"):
                 continue
+            # Perbaiki typo OCR umum pada gelar dakwah (Ustade -> Ustadz)
+            if w_low == "ustade":
+                w = "Ustadz"
 
             kept_words.extend(_split_glued_words(w))
 
-        if len(kept_words) < 3:
+        if not kept_words:
             continue
+
+        # Baris 1-2 kata hanya disimpan bila OCR sangat yakin (>= 0.88) dan katanya jelas
+        if len(kept_words) < 3:
+            is_clear_short = conf >= 0.88 and all(
+                len(tok) >= 3 or tok.isdigit() for tok in kept_words
+            )
+            if not is_clear_short:
+                continue
 
         segment = " ".join(kept_words)
         seg_key = segment.lower()
@@ -182,7 +256,7 @@ def clean_ocr_lines(raw_lines: list[str], max_chars: int = 280) -> str:
     return result[:max_chars]
 
 
-def extract_image_text(path: str | Path, max_chars: int = 280) -> str:
+def extract_image_text(path: str | Path, max_chars: int = 320) -> str:
     """Mengekstrak dan membersihkan teks pada gambar/screenshot menggunakan RapidOCR."""
     try:
         with Image.open(path) as img:
@@ -196,7 +270,7 @@ def extract_image_text(path: str | Path, max_chars: int = 280) -> str:
         if not result:
             return ""
 
-        candidate_lines: list[str] = []
+        candidate_lines: list[tuple[str, float]] = []
         for item in result:
             if len(item) < 3:
                 continue
@@ -205,18 +279,42 @@ def extract_image_text(path: str | Path, max_chars: int = 280) -> str:
                 continue
             if text.isupper() and conf < 0.80:
                 continue
-            # Abaikan status bar paling atas (<12% tinggi gambar) pada screenshot panjang
             try:
                 y_top = min(pt[1] for pt in box)
                 if img_height >= 800 and y_top < img_height * 0.12 and len(text.split()) <= 4:
                     continue
             except Exception:
                 pass
-            candidate_lines.append(text)
+            candidate_lines.append((text, conf))
 
         return clean_ocr_lines(candidate_lines, max_chars=max_chars)
     except Exception:
         return ""
+
+
+def detect_hoax_cues(text: str) -> str:
+    """Mendeteksi pola umum poster penipuan/pencatutan tokoh (hadiah uang/dana besar)."""
+    low = (text or "").lower()
+    if not low:
+        return ""
+
+    has_prize = any(kw in low for kw in PRIZE_SCAM_KEYWORDS)
+    has_figure = any(kw in low for kw in FIGURE_KEYWORDS)
+
+    if has_prize and has_figure:
+        return (
+            "Peringatan Pola Pencatutan Tokoh: Teks memuat klaim hadiah/dana besar yang "
+            "disandingkan dengan nama tokoh dakwah/publik. Foto asli yang ditempel ke poster "
+            "promosi tetap terbaca 'Real' oleh model deteksi wajah/piksel, sehingga wajib cek "
+            "berita klarifikasi di bawah."
+        )
+    if has_prize:
+        return (
+            "Peringatan Pola Giveaway/Hadiah: Gambar memuat penawaran hadiah uang bernilai besar. "
+            "Model AI hanya memeriksa keaslian piksel foto, bukan kebenaran promo — pastikan "
+            "verifikasi ke sumber resmi."
+        )
+    return ""
 
 
 def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
@@ -239,7 +337,7 @@ def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
             )
             text = (
                 f"{info}\n"
-                f"Perangkat kamera: {device or 'tidak ada (kemungkinan screenshot/unduhan web)'}\n"
+                f"Perangkat kamera: {device or 'tidak ada (kemungkinan screenshot/poster/unduhan web)'}\n"
                 f"Software editor: {software}\n"
                 f"Waktu EXIF: {taken}"
             )
@@ -249,34 +347,41 @@ def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
 
 
 def identify_image_context(path: str | Path, caption: str | None = None) -> MediaContext:
-    """Mengidentifikasi konteks gambar dari caption pengguna, teks OCR bersih, dan EXIF."""
+    """Mengidentifikasi konteks gambar dari caption pengguna, teks OCR bersih, EXIF, dan pola hoaks."""
     _, has_camera_exif, likely_ss = _inspect_image_exif(path)
     ocr_text = extract_image_text(path)
     cleaned_caption = (caption or "").strip()
 
     is_screenshot = likely_ss or (not has_camera_exif and len(ocr_text) >= 20)
+    combined_text = " ".join(part for part in (cleaned_caption, ocr_text) if part).strip()
+    hoax_warning = detect_hoax_cues(combined_text)
+
     parts = []
     if cleaned_caption:
-        parts.append(f"Konteks Anda: \"{cleaned_caption}\"")
+        parts.append(f'Konteks Anda: "{cleaned_caption}"')
     if ocr_text:
-        parts.append(f"Teks utama terbaca di gambar: \"{ocr_text}\"")
+        parts.append(f'Teks utama terbaca di gambar: "{ocr_text}"')
     if not parts:
         origin_hint = (
             "memiliki jejak EXIF kamera"
             if has_camera_exif
-            else "tidak memiliki EXIF kamera (ciri umum screenshot, gambar web, atau kiriman terkompresi)"
+            else "tidak memiliki EXIF kamera (ciri umum screenshot, poster, atau gambar web)"
         )
         parts.append(
             f"Tidak ada caption maupun teks berita terbaca pada gambar; secara metadata gambar ini {origin_hint}."
         )
 
     search_query = cleaned_caption or ocr_text
+    if hoax_warning and search_query and "hoaks" not in search_query.lower():
+        search_query = f"{search_query} hoaks"
+
     return MediaContext(
         summary="\n".join(parts),
         ocr_text=ocr_text,
         search_query=search_query,
         has_camera_exif=has_camera_exif,
         is_likely_screenshot=is_screenshot,
+        hoax_cues_warning=hoax_warning,
     )
 
 

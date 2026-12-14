@@ -56,11 +56,13 @@ def main() -> None:
     search_query = args.caption.strip()
     context_summary = None
     is_screenshot = False
+    hoax_warning = ""
     if kind == "image":
         ctx = identify_image_context(args.file, args.caption)
         context_summary = ctx.summary
         search_query = ctx.search_query
         is_screenshot = ctx.is_likely_screenshot
+        hoax_warning = ctx.hoax_cues_warning
 
     print(
         format_report(
@@ -70,6 +72,7 @@ def main() -> None:
             kind=kind,
             context_summary=context_summary,
             is_likely_screenshot=is_screenshot,
+            hoax_cues_warning=hoax_warning,
         )
     )
 

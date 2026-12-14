@@ -72,6 +72,7 @@ def _analyze_file_sync(
         search_query = ctx.search_query
         ocr_text = ctx.ocr_text
         is_screenshot = ctx.is_likely_screenshot
+        hoax_cues_warning = ctx.hoax_cues_warning
     else:
         cleaned = caption.strip()
         context_summary = (
@@ -82,6 +83,7 @@ def _analyze_file_sync(
         search_query = cleaned
         ocr_text = ""
         is_screenshot = False
+        hoax_cues_warning = ""
 
     return {
         "kind": kind,
@@ -90,6 +92,7 @@ def _analyze_file_sync(
         "top_indication": summarize_top_indication(results),
         "is_likely_screenshot": is_screenshot,
         "screenshot_note": SCREENSHOT_AI_NOTE if is_screenshot else "",
+        "hoax_cues_warning": hoax_cues_warning,
         "context_summary": context_summary,
         "ocr_text": ocr_text,
         "search_query": search_query,

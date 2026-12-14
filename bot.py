@@ -138,6 +138,7 @@ def _process_media_sync(
         kind=kind,
         context_summary=context_summary,
         is_likely_screenshot=ctx.is_likely_screenshot if kind == "image" else False,
+        hoax_cues_warning=ctx.hoax_cues_warning if kind == "image" else "",
     )
     return MediaAnalysisResult(
         report_text=report_text,

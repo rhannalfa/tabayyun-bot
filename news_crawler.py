@@ -38,8 +38,6 @@ STOPWORDS_ID = {
     "kenapa",
     "mengapa",
     "fakta",
-    "hoax",
-    "hoaks",
     "asli",
     "palsu",
     "foto",
@@ -57,6 +55,19 @@ STOPWORDS_ID = {
     "mohon",
     "maaf",
     "info",
+    "untuk",
+    "semua",
+    "masyarakat",
+    "seluruh",
+    "indonesia",
+    "bersama",
+    "menebar",
+    "kebahagiaan",
+    "kebahagaan",
+    "berbagai",
+    "berbagi",
+    "rezeki",
+    "total",
 }
 
 DEFAULT_HEADERS = {
@@ -84,7 +95,9 @@ def build_search_query(text: str, max_terms: int = 6) -> str:
     keywords: list[str] = []
     for tok in tokens:
         low = tok.lower()
-        if low in STOPWORDS_ID or len(low) <= 2 or low.isdigit():
+        if low in STOPWORDS_ID or len(low) <= 2:
+            continue
+        if low.isdigit() and low not in ("100", "200", "500"):
             continue
         if low not in seen:
             seen.add(low)
