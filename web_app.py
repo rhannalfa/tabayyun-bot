@@ -68,6 +68,8 @@ def _analyze_file_sync(
     return {
         "kind": "image",
         "filename": filename,
+        "poster_type": ctx.poster_type,
+        "poster_checklist": ctx.poster_checklist,
         "scores": results,
         "top_indication": summarize_top_indication(results),
         "is_likely_screenshot": ctx.is_likely_screenshot,

@@ -106,6 +106,65 @@ FIGURE_KEYWORDS = (
     "gubernur",
 )
 
+DAKWAH_POSTER_KEYWORDS = (
+    "kajian",
+    "tabligh",
+    "tablig",
+    "ceramah",
+    "masjid",
+    "mushola",
+    "musala",
+    "majelis",
+    "pesantren",
+    "infaq",
+    "infak",
+    "sedekah",
+    "zakat",
+    "wakaf",
+    "donasi",
+    "ramadan",
+    "ramadhan",
+    "muharram",
+    "maulid",
+    "mui",
+    "kemenag",
+    "baznas",
+    "muhammadiyah",
+    "nahdlatul",
+)
+
+PAYMENT_CONTACT_KEYWORDS = (
+    "rekening",
+    "transfer",
+    "bsi",
+    "bri",
+    "bca",
+    "mandiri",
+    "bni",
+    "qris",
+    "dana",
+    "ovo",
+    "gopay",
+    "wa.me",
+    "bit.ly",
+    "s.id",
+    "daftar",
+    "hubungi",
+)
+
+EDITOR_SOFTWARE_KEYWORDS = (
+    "canva",
+    "photoshop",
+    "corel",
+    "illustrator",
+    "figma",
+    "picsart",
+    "pixellab",
+    "gimp",
+    "snapseed",
+    "capcut",
+)
+
 
 @dataclass(frozen=True)
 class MediaContext:
@@ -114,6 +173,8 @@ class MediaContext:
     search_query: str
     has_camera_exif: bool
     is_likely_screenshot: bool
+    poster_type: str = "Foto Umum"
+    poster_checklist: str = ""
     hoax_cues_warning: str = ""
 
 
@@ -308,7 +369,7 @@ def detect_hoax_cues(text: str) -> str:
     return ""
 
 
-def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
+def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool, str]:
     try:
         with Image.open(path) as img:
             exif = img.getexif()
@@ -316,7 +377,7 @@ def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
                 f"Format: {img.format or 'tidak diketahui'}, "
                 f"Resolusi: {img.width}x{img.height}, Mode: {img.mode}"
             )
-            software = exif.get(305, "tidak ada")
+            software = str(exif.get(305, "tidak ada"))
             taken = exif.get(306, "tidak ada")
             camera_make = str(exif.get(271, "")).strip()
             camera_model = str(exif.get(272, "")).strip()
@@ -324,7 +385,7 @@ def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
             has_camera = bool(device or taken != "tidak ada")
             tall_mobile_ratio = (img.height / max(img.width, 1)) >= 1.6
             likely_ss = (not has_camera) and (
-                tall_mobile_ratio or "screenshot" in str(software).lower()
+                tall_mobile_ratio or "screenshot" in software.lower()
             )
             text = (
                 f"{info}\n"
@@ -332,27 +393,90 @@ def _inspect_image_exif(path: str | Path) -> tuple[str, bool, bool]:
                 f"Software editor: {software}\n"
                 f"Waktu EXIF: {taken}"
             )
-            return text, has_camera, likely_ss
+            return text, has_camera, likely_ss, software
     except UnidentifiedImageError:
-        return "Format gambar tidak dikenali", False, False
+        return "Format gambar tidak dikenali", False, False, ""
+
+
+def analyze_poster_signals(
+    combined_text: str,
+    *,
+    has_camera_exif: bool,
+    likely_screenshot: bool,
+    software: str,
+    hoax_warning: str,
+) -> tuple[str, str]:
+    """Mengklasifikasikan jenis poster/gambar dan menyusun checklist verifikasi poster."""
+    low = (combined_text or "").lower()
+    sw_low = (software or "").lower()
+    is_editor = any(ed in sw_low for ed in EDITOR_SOFTWARE_KEYWORDS)
+    is_poster_like = (not has_camera_exif) and (len(low) >= 15 or is_editor or likely_screenshot)
+
+    has_dakwah = any(kw in low for kw in DAKWAH_POSTER_KEYWORDS) or any(
+        kw in low for kw in FIGURE_KEYWORDS
+    )
+    has_payment_or_link = any(kw in low for kw in PAYMENT_CONTACT_KEYWORDS) or bool(
+        re.search(r"(?:\+62|08)\d{6,}", low)
+    )
+
+    if hoax_warning:
+        poster_type = "Poster Pencatutan / Giveaway"
+        checklist = (
+            "Checklist Verifikasi Poster:\n"
+            "- Jangan klik tautan atau transfer biaya admin sebelum konfirmasi.\n"
+            "- Cek akun resmi tokoh/lembaga terkait serta berita klarifikasi [HOAKS]."
+        )
+        return poster_type, checklist
+
+    if has_dakwah and is_poster_like:
+        poster_type = "Poster Dakwah / Kajian / Donasi"
+        extra = (
+            "Periksa nomor rekening/QRIS/tautan pendaftaran langsung ke situs atau pengurus masjid resmi."
+            if has_payment_or_link
+            else "Pastikan jadwal, lokasi, dan nama pemateri sesuai pengumuman kanal resmi penyelenggara."
+        )
+        checklist = (
+            "Checklist Verifikasi Poster:\n"
+            f"- {extra}\n"
+            "- Poster desain grafis tidak selalu terdeteksi 'Fake' oleh AI karena foto tokoh sering ditempel dari foto asli."
+        )
+        return poster_type, checklist
+
+    if is_poster_like:
+        poster_type = "Poster / Screenshot Informasi"
+        checklist = (
+            "Checklist Verifikasi Poster/Screenshot:\n"
+            "- Teks pada poster dapat diedit ulang tanpa mengubah piksel foto utama.\n"
+            "- Bandingkan klaim poster dengan liputan berita tepercaya di bawah."
+        )
+        return poster_type, checklist
+
+    return "Foto Kamera / Gambar Umum", ""
 
 
 def identify_image_context(path: str | Path, caption: str | None = None) -> MediaContext:
-    """Mengidentifikasi konteks gambar dari caption pengguna, teks OCR bersih, EXIF, dan pola hoaks."""
-    _, has_camera_exif, likely_ss = _inspect_image_exif(path)
+    """Mengidentifikasi konteks gambar/poster dari caption, teks OCR, EXIF, dan pola hoaks."""
+    _, has_camera_exif, likely_ss, software = _inspect_image_exif(path)
     ocr_text = extract_image_text(path)
     cleaned_caption = (caption or "").strip()
 
     is_screenshot = likely_ss or (not has_camera_exif and len(ocr_text) >= 20)
     combined_text = " ".join(part for part in (cleaned_caption, ocr_text) if part).strip()
     hoax_warning = detect_hoax_cues(combined_text)
+    poster_type, poster_checklist = analyze_poster_signals(
+        combined_text,
+        has_camera_exif=has_camera_exif,
+        likely_screenshot=is_screenshot,
+        software=software,
+        hoax_warning=hoax_warning,
+    )
 
-    parts = []
+    parts = [f"Jenis gambar terdeteksi: {poster_type}"]
     if cleaned_caption:
         parts.append(f'Konteks Anda: "{cleaned_caption}"')
     if ocr_text:
         parts.append(f'Teks utama terbaca di gambar: "{ocr_text}"')
-    if not parts:
+    if not cleaned_caption and not ocr_text:
         origin_hint = (
             "memiliki jejak EXIF kamera"
             if has_camera_exif
@@ -372,6 +496,8 @@ def identify_image_context(path: str | Path, caption: str | None = None) -> Medi
         search_query=search_query,
         has_camera_exif=has_camera_exif,
         is_likely_screenshot=is_screenshot,
+        poster_type=poster_type,
+        poster_checklist=poster_checklist,
         hoax_cues_warning=hoax_warning,
     )
 
@@ -379,7 +505,7 @@ def identify_image_context(path: str | Path, caption: str | None = None) -> Medi
 def metadata(path: str | Path, kind: str = "image") -> str:
     """Mengekstrak metadata gambar (Pillow EXIF)."""
     if kind == "image":
-        meta_text, _, _ = _inspect_image_exif(path)
+        meta_text, _, _, _ = _inspect_image_exif(path)
         return meta_text
 
     return "jenis media tidak didukung"

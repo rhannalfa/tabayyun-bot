@@ -29,6 +29,7 @@ const scoresContainer = document.getElementById("scores-container");
 const hoaxWarningNote = document.getElementById("hoax-warning-note");
 const screenshotNote = document.getElementById("screenshot-note");
 const contextSummaryText = document.getElementById("context-summary-text");
+const posterChecklistNote = document.getElementById("poster-checklist-note");
 const metadataText = document.getElementById("metadata-text");
 const sha256Code = document.getElementById("sha256-code");
 const tabayyunNotice = document.getElementById("tabayyun-notice");
@@ -174,7 +175,8 @@ function renderScores(scores) {
 
 function renderAnalysisResult(data) {
   resultSection.hidden = false;
-  resultKindBadge.textContent = `Gambar (${data.filename})`;
+  const typeLabel = data.poster_type || "Gambar";
+  resultKindBadge.textContent = `${typeLabel} • ${data.filename}`;
 
   renderScores(data.scores);
 
@@ -193,6 +195,12 @@ function renderAnalysisResult(data) {
   }
 
   contextSummaryText.textContent = data.context_summary || "-";
+  if (data.poster_checklist) {
+    posterChecklistNote.textContent = data.poster_checklist;
+    posterChecklistNote.hidden = false;
+  } else {
+    posterChecklistNote.hidden = true;
+  }
   metadataText.textContent = data.metadata || "-";
   sha256Code.textContent = data.sha256 || "-";
   tabayyunNotice.textContent = data.notice || "";

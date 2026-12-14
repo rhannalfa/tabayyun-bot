@@ -34,6 +34,7 @@ def format_report(
     context_summary: str | None = None,
     is_likely_screenshot: bool = False,
     hoax_cues_warning: str = "",
+    poster_checklist: str = "",
 ) -> str:
     """Merangkai laporan identifikasi gambar, konteks, metadata, dan SHA-256."""
     if results:
@@ -55,6 +56,9 @@ def format_report(
 
     if context_summary:
         sections.append(f"Konteks Teridentifikasi:\n{context_summary}")
+
+    if poster_checklist:
+        sections.append(poster_checklist)
 
     sections.append(f"Metadata File:\n{meta_info}")
     sections.append(f"Sidik Jari File (SHA-256):\n{digest}")

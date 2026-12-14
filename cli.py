@@ -59,6 +59,7 @@ def main() -> None:
             context_summary=ctx.summary,
             is_likely_screenshot=ctx.is_likely_screenshot,
             hoax_cues_warning=ctx.hoax_cues_warning,
+            poster_checklist=ctx.poster_checklist,
         )
     )
 

@@ -3,6 +3,7 @@ from pathlib import Path
 from PIL import Image
 
 from forensic import (
+    analyze_poster_signals,
     clean_ocr_lines,
     detect_hoax_cues,
     detect_media_kind,
@@ -91,3 +92,35 @@ def test_detect_hoax_cues_and_poster_ocr():
 
     warning = detect_hoax_cues(cleaned)
     assert "Pencatutan Tokoh" in warning
+
+
+def test_analyze_poster_signals_classifies_dakwah_and_scam_posters():
+    p_type_scam, checklist_scam = analyze_poster_signals(
+        "Ustadz Adi Hidayat BERBAGAI HADIAH SERATUS JUTA",
+        has_camera_exif=False,
+        likely_screenshot=True,
+        software="tidak ada",
+        hoax_warning="Peringatan Pola Pencatutan Tokoh",
+    )
+    assert p_type_scam == "Poster Pencatutan / Giveaway"
+    assert "klarifikasi [HOAKS]" in checklist_scam
+
+    p_type_dakwah, checklist_dakwah = analyze_poster_signals(
+        "Kajian Rutin Masjid Al-Ikhlas Infaq Donasi BSI 123456",
+        has_camera_exif=False,
+        likely_screenshot=True,
+        software="Canva",
+        hoax_warning="",
+    )
+    assert p_type_dakwah == "Poster Dakwah / Kajian / Donasi"
+    assert "rekening/QRIS" in checklist_dakwah
+
+    p_type_photo, checklist_photo = analyze_poster_signals(
+        "",
+        has_camera_exif=True,
+        likely_screenshot=False,
+        software="tidak ada",
+        hoax_warning="",
+    )
+    assert p_type_photo == "Foto Kamera / Gambar Umum"
+    assert checklist_photo == ""
